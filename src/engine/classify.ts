@@ -39,6 +39,22 @@ Rules: office, billing and scheduling roles are 8810; outside sales and estimato
 For every code give "quote": an exact, verbatim substring of the text (copy it character for character) that shows the work, and "confidence" between 0 and 1.
 Reply with JSON only: {"items":[{"id":"...","codes":[{"code":"5551","confidence":0.9,"quote":"..."}]}]}`;
 
+/** Quotes the model returned that are not in the source text (counted for the eval). */
+export const dropped = { count: 0 };
+
+/**
+ * Find the model's quote in the source, ignoring case, spacing and trailing punctuation, and
+ * return the source's own wording. Returns null if the words are not there.
+ */
+export function locate(text: string, quote: string): string | null {
+  const collapse = (x: string) => x.replace(/\s+/g, ' ').trim();
+  const source = collapse(text);
+  const q = collapse(quote).toLowerCase().replace(/[.,;:!]+$/, '');
+  if (q.length < 4) return null;
+  const i = source.toLowerCase().indexOf(q);
+  return i < 0 ? null : source.slice(i, i + q.length);
+}
+
 type LlmItems = { items?: { id?: string; codes?: { code?: string; confidence?: number; quote?: string }[] }[] };
 
 /** Classify many texts with as few calls as possible; falls back to the lexicon per item. */
@@ -52,13 +68,16 @@ export async function classifyBatch(items: { id: string; text: string }[], batch
     for (const c of chunk) {
       const it = byId.get(c.id);
       if (!it) { out.set(c.id, classifyLexicon(c.text)); continue; }
-      const codes: OpsCode[] = [];
+      const codes = new Map<string, OpsCode>();
       for (const k of it.codes ?? []) {
         if (!k.code || !CLASSES[k.code] || !k.quote) continue;
-        if (!c.text.includes(k.quote)) continue; // unverifiable claim: dropped
-        codes.push({ classCode: k.code, confidence: Math.max(0, Math.min(1, k.confidence ?? 0.5)), quote: k.quote });
+        const quote = locate(c.text, k.quote);
+        if (!quote) { dropped.count++; continue; } // not in the source text: dropped
+        codes.set(k.code, { classCode: k.code, confidence: Math.max(0, Math.min(1, k.confidence ?? 0.5)), quote });
       }
-      out.set(c.id, { codes: codes.sort((a, b) => b.confidence - a.confidence), method: 'llm' });
+      // The keyword reading is a safety net: it can add a code the model missed, never remove one.
+      for (const k of classifyLexicon(c.text).codes) if (!codes.has(k.classCode)) codes.set(k.classCode, k);
+      out.set(c.id, { codes: [...codes.values()].sort((a, b) => b.confidence - a.confidence), method: 'llm' });
     }
   }
   return out;

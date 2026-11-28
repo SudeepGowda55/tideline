@@ -38,6 +38,8 @@ export type Nowcast = {
   mean: number;
   pAdditional: number;
   pReturn: number;
+  /** Expected |audit - estimate|, for ranking audits. */
+  expectedAbsVariance: number;
   material: number;
   driver: Driver;
   components: Component[];
@@ -129,10 +131,11 @@ export function nowcast(ctx: PolicyContext, asOf: string): Nowcast {
     }
     const k = Math.min(12, reports.length);
     const recent = monthly.slice(-2);
+    const weights = recent.length === 2 ? [0.3, 0.7] : [1];
     const projected: Lines = new Map(reported);
     const projectedGross: Lines = new Map(reportedGross);
     for (const code of new Set(recent.flatMap((m) => [...m.keys()]))) {
-      const avg = recent.reduce((s, m) => s + (m.get(code) ?? 0), 0) / recent.length;
+      const avg = recent.reduce((s, m, i) => s + (m.get(code) ?? 0) * weights[i]!, 0);
       add(projected, code, avg * (12 - k));
       add(projectedGross, code, (avg * (12 - k) * (reportedGross.get(code) ?? 0)) / Math.max(1, reported.get(code) ?? 1));
     }
@@ -142,9 +145,15 @@ export function nowcast(ctx: PolicyContext, asOf: string): Nowcast {
     paygoSd = 0.03 + 0.08 * ((12 - k) / 12);
     naivePaygoPremium = premiumOf(projectedGross, policy.emr);
     const last = reports.at(-1)!;
-    const delta = premiumOf(projected, policy.emr) - premiumOf(base, policy.emr);
-    const id = cite({ kind: 'payroll_report', signalId: last.id, source: last.source, observedAt: last.observedAt, quote: `${k} monthly payroll reports, $${fmt(sumMap(reportedGross))} gross`, note: `$${fmt(excluded)} of overtime premium excluded; ${12 - k} months projected from the last ${recent.length}.` });
+    const onPolicy: Lines = new Map([...projected].filter(([c]) => policyClasses.has(c)));
+    const offPolicy: Lines = new Map([...projected].filter(([c]) => !policyClasses.has(c)));
+    const delta = premiumOf(onPolicy, policy.emr) - premiumOf(base, policy.emr);
+    const id = cite({ kind: 'payroll_report', signalId: last.id, source: last.source, observedAt: last.observedAt, quote: `${k} monthly payroll reports, $${fmt(sumMap(reportedGross))} gross`, note: `$${fmt(excluded)} of overtime premium excluded; ${12 - k} months projected, weighted to the latest.` });
     components.push({ key: 'paygo', driver: delta >= 0 ? 'under_declaration' : 'return_premium', label: 'Pay-as-you-go actuals vs estimate', expectedDelta: delta, probability: 1, evidence: [id] });
+    for (const [code, pay] of offPolicy) {
+      if (pay < 1000) continue;
+      components.push({ key: `new_ops_paygo_${code}`, driver: 'new_operations', label: `New operation in payroll reports: ${CLASSES[code]?.title ?? code}`, expectedDelta: premiumOf(new Map([[code, pay]]), policy.emr), probability: 1, evidence: [id] });
+    }
   }
 
   // 4. Headcount (annual-estimate policies; PAYGO already sees payroll).
@@ -157,8 +166,10 @@ export function nowcast(ctx: PolicyContext, asOf: string): Nowcast {
   const headIds: string[] = [];
   if (!paygoLines && heads.length && declaredHeads > 0) {
     const ratios = heads.map((h) => (h.value ?? declaredHeads) / declaredHeads);
+    // The latest reading leads; the one before only steadies it when nothing has moved.
     const latest = ratios.slice(-2);
-    const observed = latest.reduce((s, x) => s + x, 0) / latest.length;
+    const last = latest.at(-1)!;
+    const observed = Math.abs(last - 1) >= NOISE_BAND || latest.length === 1 ? last : (latest[0]! + last) / 2;
     rho = Math.abs(observed - 1) < NOISE_BAND ? 1 + (observed - 1) * 0.3 : observed;
     rhoSd = 0.09 / Math.sqrt(latest.length);
     const firstMove = heads.findIndex((_, i) => Math.abs(ratios[i]! - 1) >= NOISE_BAND && Math.sign(ratios[i]! - 1) === Math.sign(observed - 1));
@@ -271,6 +282,7 @@ export function nowcast(ctx: PolicyContext, asOf: string): Nowcast {
   const material = Math.max(500, Math.round(0.1 * estimatePremium));
   const pAdditional = samples.filter((x) => x - estimatePremium > material).length / samples.length;
   const pReturn = samples.filter((x) => estimatePremium - x > material).length / samples.length;
+  const expectedAbsVariance = Math.round(samples.reduce((s, x) => s + Math.abs(x - estimatePremium), 0) / samples.length);
 
   // --- expected effect per module, in the same order as the simulation ---
   if (!paygoLines && (Math.abs(rho - 1) >= 0.01 || postBoost > 0)) {
@@ -331,6 +343,7 @@ export function nowcast(ctx: PolicyContext, asOf: string): Nowcast {
     mean,
     pAdditional: round2(pAdditional),
     pReturn: round2(pReturn),
+    expectedAbsVariance,
     material,
     driver,
     components: components.filter((c) => c.expectedDelta !== 0).sort((a, b) => Math.abs(b.expectedDelta) - Math.abs(a.expectedDelta)),

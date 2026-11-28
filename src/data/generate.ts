@@ -92,6 +92,8 @@ type Person = { name: string; classCode: string; duties: AuditEmployee['duties']
 export type Truth = {
   policies: Record<string, { scenario: Scenario; changeMonth: number | null; newClass: string | null; auditPremium: number; depositPremium: number; expectedDriver: string }>;
   signals: Record<string, string | null>;
+  /** The class of work a text signal describes (job posts, permits, services pages). */
+  signalClass: Record<string, string>;
 };
 
 export type Book = { events: TidelineEvent[]; truth: Truth; asOfMonths: string[] };
@@ -105,15 +107,16 @@ const EXPECTED_DRIVER: Record<Scenario, string> = {
 export function generateBook(seed = 20251): Book {
   const r = rng(seed);
   const events: TidelineEvent[] = [];
-  const truth: Truth = { policies: {}, signals: {} };
+  const truth: Truth = { policies: {}, signals: {}, signalClass: {} };
   let sigN = 0;
   const usedNames = new Set<string>();
   const states: StateCode[] = ['GA', 'NC', 'AZ', 'TN', 'FL'];
 
-  const pushSignal = (s: Omit<Signal, 'id'>, policyId: string | null) => {
+  const pushSignal = (s: Omit<Signal, 'id'>, policyId: string | null, workClass?: string) => {
     const id = `sig_${String(++sigN).padStart(4, '0')}`;
     const signal: Signal = { id, ...s };
     truth.signals[id] = policyId;
+    if (workClass) truth.signalClass[id] = workClass;
     events.push({ id: `evt_${id}`, ts: s.observedAt, type: 'signal', payload: signal });
   };
 
@@ -246,20 +249,20 @@ export function generateBook(seed = 20251): Book {
       pushSignal({ kind: 'headcount', observedAt: at(m), source: `https://${domain}/about/team`, confidence: round2(r.between(0.6, 0.8)), subject: { ...variant(), website: insured.website }, value: Math.max(1, Math.round(n * r.between(0.9, 1.1))) }, policyId);
     }
     // Services page at binding, and again when it changes.
-    pushSignal({ kind: 'website_change', observedAt: at(0, 5), source: `https://${domain}/services`, confidence: 0.9, subject: { ...variant(), website: insured.website }, text: `Our services: ${ind.services.join('; ')}.` }, policyId);
+    pushSignal({ kind: 'website_change', observedAt: at(0, 5), source: `https://${domain}/services`, confidence: 0.9, subject: { ...variant(), website: insured.website }, text: `Our services: ${ind.services.join('; ')}.` }, policyId, ind.governing);
     if (scenario === 'ops_drift' && ind.drift) {
-      pushSignal({ kind: 'website_change', observedAt: at(changeMonth!, 10), source: `https://${domain}/services`, confidence: 0.9, subject: { ...variant(), website: insured.website }, text: `Our services: ${[...ind.services, ind.drift.service].join('; ')}. New: ${ind.drift.service.toLowerCase()} crews now available.` }, policyId);
-      for (let k = 0, n = r.int(1, 2); k < n; k++) pushSignal(jobPost(r, variant(), insured, ind.drift.title, ind.drift.classCode, at(changeMonth! + k, 25)), policyId);
-      for (let k = 0, n = r.int(1, 3); k < n; k++) pushSignal(permit(r, variant(), insured, ind.drift.classCode, at(changeMonth! + 1 + k, 25), []), policyId);
+      pushSignal({ kind: 'website_change', observedAt: at(changeMonth!, 10), source: `https://${domain}/services`, confidence: 0.9, subject: { ...variant(), website: insured.website }, text: `Our services: ${[...ind.services, ind.drift.service].join('; ')}. New: ${ind.drift.service.toLowerCase()} crews now available.` }, policyId, ind.drift.classCode);
+      for (let k = 0, n = r.int(1, 2); k < n; k++) pushSignal(jobPost(r, variant(), insured, ind.drift.title, ind.drift.classCode, at(changeMonth! + k, 25)), policyId, ind.drift.classCode);
+      for (let k = 0, n = r.int(1, 3); k < n; k++) pushSignal(permit(r, variant(), insured, ind.drift.classCode, at(changeMonth! + 1 + k, 25), []), policyId, ind.drift.classCode);
     }
     // Job posts: growth and misclassification show field hiring; everyone posts the odd office role.
     if (scenario === 'undisclosed_growth' || scenario === 'disclosed_growth') {
-      for (let k = 0, n = r.int(2, 3); k < n; k++) pushSignal(jobPost(r, variant(), insured, ind.fieldTitle, ind.governing, at(changeMonth! - 1 + k, 25)), policyId);
+      for (let k = 0, n = r.int(2, 3); k < n; k++) pushSignal(jobPost(r, variant(), insured, ind.fieldTitle, ind.governing, at(changeMonth! - 1 + k, 25)), policyId, ind.governing);
     }
     if (scenario === 'misclassified') {
-      for (let k = 0, n = r.int(1, 2); k < n; k++) pushSignal(jobPost(r, variant(), insured, ind.fieldTitle, ind.governing, at(r.int(1, 8), 25)), policyId);
+      for (let k = 0, n = r.int(1, 2); k < n; k++) pushSignal(jobPost(r, variant(), insured, ind.fieldTitle, ind.governing, at(r.int(1, 8), 25)), policyId, ind.governing);
     }
-    if (r.chance(0.35)) pushSignal(jobPost(r, variant(), insured, r.pick(['Office manager', 'Bookkeeper', 'Scheduling coordinator']), '8810', at(r.int(1, 10), 25)), policyId);
+    if (r.chance(0.35)) pushSignal(jobPost(r, variant(), insured, r.pick(['Office manager', 'Bookkeeper', 'Scheduling coordinator']), '8810', at(r.int(1, 10), 25)), policyId, '8810');
 
     // Subcontractors: permits name them; certificates arrive only for the insured ones.
     const subs: SubPayment[] = [];
@@ -270,12 +273,12 @@ export function generateBook(seed = 20251): Book {
         const amount = Math.round(r.between(uninsured ? 30_000 : 15_000, uninsured ? 75_000 : 35_000) / 100) * 100;
         subs.push({ name: subName, amount, coiOnFile: !uninsured, workClass: ind.governing });
         const month = r.int(1, 9);
-        pushSignal(permit(r, variant(), insured, ind.governing, at(month, 25), [subName], amount / r.between(0.3, 0.4)), policyId);
+        pushSignal(permit(r, variant(), insured, ind.governing, at(month, 25), [subName], amount / r.between(0.3, 0.4)), policyId, ind.governing);
         if (!uninsured) pushSignal({ kind: 'coi_on_file', observedAt: at(month, 10), source: `carrier://policy-admin/coi/${policyId}-${k + 1}`, confidence: 1, subject: { ...insured }, data: { subcontractor: subName, carrier: 'Valid WC certificate' } }, policyId);
       }
     }
     if (scenario !== 'uninsured_subs' && ['5551', '5645', '5190', '5183'].includes(ind.governing) && r.chance(0.6)) {
-      pushSignal(permit(r, variant(), insured, ind.governing, at(r.int(1, 10), 25), []), policyId);
+      pushSignal(permit(r, variant(), insured, ind.governing, at(r.int(1, 10), 25), []), policyId, ind.governing);
     }
 
     // Endorsement: disclosed growth tells the carrier.
@@ -316,9 +319,10 @@ export function generateBook(seed = 20251): Book {
       const stem = legalName.split(' ')[0]!;
       const decoy: Party = { name: `${stem} ${r.pick(ind.suffix)} ${r.pick(['LLC', 'Inc.', 'Group'])}`, street: `${r.int(100, 9800)} ${r.pick(STREETS)}`, city: otherLoc.city, state: otherState, zip: otherLoc.zip, ...(r.chance(0.5) ? { phone: `(${otherLoc.area}) ${r.int(200, 989)}-${String(r.int(0, 9999)).padStart(4, '0')}` } : {}) };
       const m = r.int(1, 10);
-      const kind = r.pick(['job_posting', 'permit', 'job_posting'] as const);
       const hazardous = ind.drift?.classCode ?? ind.governing;
-      pushSignal(kind === 'permit' ? permit(r, decoy, decoy, hazardous, at(m, 25), []) : jobPost(r, decoy, decoy, ind.drift?.title ?? ind.fieldTitle, hazardous, at(m, 25)), null);
+      const permitted = ['5551', '5645', '5190', '5183', '0106', '0042'].includes(hazardous);
+      const kind = permitted ? r.pick(['job_posting', 'permit', 'job_posting'] as const) : 'job_posting';
+      pushSignal(kind === 'permit' ? permit(r, decoy, decoy, hazardous, at(m, 25), []) : jobPost(r, decoy, decoy, ind.drift?.title ?? ind.fieldTitle, hazardous, at(m, 25)), null, hazardous);
     }
 
     // --- the audit (what CHRIS would extract after expiry) ---
@@ -377,14 +381,14 @@ function nameVariant(r: Rng, p: Party): Party {
 }
 
 const JOB_LINES: Record<string, string[]> = {
-  '5551': ['Must be comfortable working on steep pitch roofs and tear-offs.', 'Shingle and reroof experience required; harness provided.'],
-  '5645': ['Framing, trim carpentry and cabinet install experience a plus.', 'Join our installation crew on residential remodels.'],
-  '5190': ['Journeyman electrician license required; panel upgrades and rewiring.', 'EV charger install experience preferred.'],
-  '5183': ['Licensed plumber for water heater installs, drain and repiping calls.', 'Service plumbing in occupied homes.'],
+  '5551': ['Must be comfortable working on steep pitch roofs and tear-offs.', 'Shingle and reroof experience required; harness provided.', 'You will spend the day up top in summer heat; fall-protection training on day one.', 'Hauling bundles up ladders and stripping old layers down to the deck.'],
+  '5645': ['Framing, trim carpentry and cabinet install experience a plus.', 'Join our installation crew on residential remodels.', 'Bring your own nail gun and saw; we build out kitchens and hang doors in occupied homes.', 'Hanging uppers, scribing panels and setting countertops on site.'],
+  '5190': ['Journeyman electrician license required; panel upgrades and rewiring.', 'EV charger install experience preferred.', 'Pull wire, set boxes and terminate breakers in new and older homes.'],
+  '5183': ['Licensed plumber for water heater installs, drain and repiping calls.', 'Service plumbing in occupied homes.', 'Sweat copper, run PEX and clear clogged lines on service calls.'],
   '9014': ['Night-shift commercial cleaning crew; floor care experience a plus.', 'Janitorial routes across office parks.'],
-  '9015': ['Make-ready turns, building maintenance and handyman repairs across our apartment portfolio.', 'Maintenance technician with HVAC filter and appliance experience.'],
+  '9015': ['Make-ready turns, building maintenance and handyman repairs across our apartment portfolio.', 'Maintenance technician with HVAC filter and appliance experience.', 'Patch drywall, swap disposals and repaint units between tenants across 400 doors.'],
   '0042': ['Mowing, mulch and irrigation crews; valid license required.', 'Landscaping crew member for commercial lawn care.'],
-  '0106': ['Climbing arborist for tree trimming and removals; bucket truck experience preferred.', 'Tree removal crew; stump grinding and rigging.'],
+  '0106': ['Climbing arborist for tree trimming and removals; bucket truck experience preferred.', 'Tree removal crew; stump grinding and rigging.', 'Spur work and limb lowering near power lines; chainsaw certification required.'],
   '9079': ['Line cook for a busy dinner service.', 'Prep cook and dishwasher roles open.'],
   '8017': ['Retail associate: cashier and stocking.', 'Store associate for weekend shifts.'],
   '7219': ['CDL driver for local box-truck hauling routes.', 'Delivery driver, final-mile freight.'],
@@ -392,9 +396,12 @@ const JOB_LINES: Record<string, string[]> = {
   '8810': ['Office manager to run billing, scheduling and data entry.', 'Bookkeeper for invoicing and payroll paperwork.'],
 };
 
-function jobPost(r: Rng, subject: Party, real: Party, title: string, classCode: string, observedAt: string): Omit<Signal, 'id'> {
+function jobPost(r: Rng, subject: Party, real: Party, jobTitle: string, classCode: string, observedAt: string): Omit<Signal, 'id'> {
+  let title = jobTitle;
   const n = r.int(1, 4);
   const line = r.pick(JOB_LINES[classCode] ?? ['General help wanted.']);
+  // Many field posts use a generic title and leave the trade to the description.
+  if (classCode !== '8810' && r.chance(0.4)) title = r.pick(['General laborer', 'Crew member', 'Field technician', 'Helper']);
   return {
     kind: 'job_posting',
     observedAt,
