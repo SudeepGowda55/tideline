@@ -5,7 +5,7 @@ import type { Signal, TidelineEvent } from './domain/types.ts';
 import { provider } from './engine/llm.ts';
 import { Engine } from './pipeline/engine.ts';
 
-/** Loads the engine for the API and MCP server: the book from data/, models replayed from cache. */
+/** Loads the engine for the API and MCP server: the book from data/, read with the keyword reader. */
 
 export const DEFAULT_AS_OF = '2025-10-01';
 
@@ -14,7 +14,9 @@ export async function loadEngine(): Promise<Engine> {
   const file = new URL('../data/book.json', import.meta.url);
   const events: TidelineEvent[] = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { events: TidelineEvent[] }).events : generateBook().events;
   const engine = new Engine();
-  await engine.ingest(events, true);
+  // The demo book itself is read with the keyword reader, so start-up makes no model calls.
+  // Model calls happen live, for what a visitor asks: notes, new signals, pasted text.
+  await engine.ingest(events, false);
   return engine;
 }
 

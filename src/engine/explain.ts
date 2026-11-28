@@ -1,5 +1,5 @@
 import type { Policy } from '../domain/types.ts';
-import { completeJson } from './llm.ts';
+import { completeJson, lastCall } from './llm.ts';
 import type { Nowcast } from './nowcast.ts';
 
 /**
@@ -8,7 +8,7 @@ import type { Nowcast } from './nowcast.ts';
  * removed. Without a model, a template writes the same note from the same facts.
  */
 
-export type Explanation = { summary: string; action: string; method: 'llm' | 'template' };
+export type Explanation = { summary: string; action: string; method: 'llm' | 'template'; model?: string; ms?: number };
 
 const ACTIONS: Record<string, string> = {
   under_declaration: 'Request a mid-term payroll statement and revise the estimate (endorsement) now rather than at audit.',
@@ -55,7 +55,7 @@ export async function explain(policy: Policy, n: Nowcast): Promise<Explanation> 
       .replace(/\[(E\d+(?:\s*,\s*E\d+)*)\]/g, (_m, ids: string) => ids.split(/\s*,\s*/).filter((id) => valid.has(id)).map((id) => `[${id}]`).join(''))
       .replace(/\s{2,}/g, ' ')
       .trim();
-  return { summary: clean(res.summary), action: clean(res.action ?? ACTIONS[n.driver] ?? ''), method: 'llm' };
+  return { summary: clean(res.summary), action: clean(res.action ?? ACTIONS[n.driver] ?? ''), method: 'llm', model: lastCall.model, ms: lastCall.ms };
 }
 
 function fmt(n: number): string {

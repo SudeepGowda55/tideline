@@ -24,6 +24,10 @@ type CacheEntry = { content: string; usage?: { in: number; out: number } };
 type Cache = Record<string, Record<string, CacheEntry>>;
 let cache: Cache | null = null;
 export const usage = { calls: 0, cached: 0, inputTokens: 0, outputTokens: 0, replayedFrom: '' };
+/** The most recent real call: who answered and how long it took (shown on the live site). */
+export const lastCall = { model: '', ms: 0 };
+/** LLM_CACHE=off (the live site): never read or write the disk cache; every answer is a real call. */
+const cacheOff = () => process.env.LLM_CACHE === 'off';
 
 function loadCache(): Cache {
   if (!cache) cache = existsSync(CACHE_FILE) ? (JSON.parse(readFileSync(CACHE_FILE, 'utf8')) as Cache) : {};
@@ -52,7 +56,7 @@ export function modelName(): string {
  */
 export async function completeJson<T>(system: string, user: string, maxTokens = 1200): Promise<T | null> {
   const p = provider();
-  const slot = (loadCache()[promptKey(system, user)] ??= {});
+  const slot = cacheOff() ? {} : (loadCache()[promptKey(system, user)] ??= {});
   if (p === 'none') {
     const replay = Object.entries(slot).sort(([a], [b]) => Number(b.startsWith('openai')) - Number(a.startsWith('openai')))[0];
     if (!replay) return null;
@@ -76,16 +80,20 @@ export async function completeJson<T>(system: string, user: string, maxTokens = 
   if (p === 'openai') { body.max_completion_tokens = maxTokens; body.reasoning_effort = 'low'; }
   else { body.max_tokens = maxTokens; if (p === 'groq' && ep.model.includes('gpt-oss')) body.reasoning_effort = 'low'; }
 
-  for (let attempt = 0; attempt < 5; attempt++) {
+  const started = Date.now();
+  const attempts = cacheOff() ? 2 : 5; // a live request must not hang on retries
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const res = await fetch(ep.url, { method: 'POST', headers: { Authorization: `Bearer ${process.env[ep.key]}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (res.status === 429 || res.status >= 500) {
-      await new Promise((r) => setTimeout(r, 2000 * 2 ** attempt));
+      await new Promise((r) => setTimeout(r, (cacheOff() ? 700 : 2000) * 2 ** attempt));
       continue;
     }
     if (!res.ok) throw new Error(`${p} ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const data = (await res.json()) as { choices: { message: { content: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
     const content = data.choices[0]?.message.content ?? '';
     usage.calls++;
+    lastCall.model = `${p}/${ep.model}`;
+    lastCall.ms = Date.now() - started;
     usage.inputTokens += data.usage?.prompt_tokens ?? 0;
     usage.outputTokens += data.usage?.completion_tokens ?? 0;
     slot[id] = { content, ...(data.usage ? { usage: { in: data.usage.prompt_tokens, out: data.usage.completion_tokens } } : {}) };
