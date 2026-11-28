@@ -42,6 +42,25 @@ test('appending the same events twice is a no-op, and replay rebuilds identical 
   assert.deepEqual([...b.readings()].sort(), [...a.readings()].sort());
 });
 
+test('a late signal (dated before the cursor) is still processed, and early signals re-match once bound', async () => {
+  const book = generateBook();
+  const s = new Store();
+  const bound = book.events.find((e) => e.type === 'policy_bound')!;
+  const later = book.events.filter((e) => e.type === 'signal' && book.truth.signals[e.payload.id] === (bound.payload as { id: string }).id);
+  // Signals first, policy after: unmatched at first, then matched when the policy arrives.
+  s.append(later.slice(0, 3));
+  runResolver(s);
+  assert.ok([...s.matches().values()].every((m) => m.status !== 'matched'));
+  s.append([bound]);
+  runResolver(s);
+  assert.ok([...s.matches().values()].every((m) => m.status === 'matched'));
+  // Now something dated earlier than everything processed so far.
+  const late = later.at(-1)!;
+  s.append([{ ...late, id: 'evt_late', ts: '2024-01-01', payload: { ...(late.payload as object), id: 'late' } } as typeof late]);
+  runResolver(s);
+  assert.equal(s.matches().get('late')?.status, 'matched');
+});
+
 test('Wilson lower bound: three of three is not proof', () => {
   assert.ok(wilsonLower(3, 3) < 0.5);
   assert.ok(wilsonLower(30, 30) > 0.85);

@@ -8,7 +8,8 @@ import type { MatchResult } from '../engine/match.ts';
  * node:sqlite, so there is nothing to install.
  *
  * - Events are keyed by id: appending the same event twice is a no-op.
- * - Each consumer keeps a cursor (ts, id) and processes events strictly after it.
+ * - Each consumer keeps a cursor on ARRIVAL order (the row sequence), not on the event's own
+ *   date: a permit dated last month that arrives today must still be processed.
  * - Derived rows are keyed by the event that caused them, so re-running a consumer over the
  *   same events rewrites identical rows. Replaying the log from scratch reproduces every table.
  *
@@ -24,7 +25,7 @@ export class Store {
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, ts TEXT NOT NULL, type TEXT NOT NULL, payload TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS events_order ON events (ts, id);
-      CREATE TABLE IF NOT EXISTS cursors (consumer TEXT PRIMARY KEY, ts TEXT NOT NULL, id TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS cursors (consumer TEXT PRIMARY KEY, seq INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS matches (signal_id TEXT PRIMARY KEY, policy_id TEXT, score REAL NOT NULL, status TEXT NOT NULL, reasons TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS readings (signal_id TEXT PRIMARY KEY, method TEXT NOT NULL, codes TEXT NOT NULL);
     `);
@@ -52,16 +53,25 @@ export class Store {
     return rows.map((r) => ({ id: r.id, ts: r.ts, type: r.type, payload: JSON.parse(r.payload) }) as TidelineEvent);
   }
 
-  pending(consumer: string): TidelineEvent[] {
-    const c = this.db.prepare('SELECT ts, id FROM cursors WHERE consumer = ?').get(consumer) as { ts: string; id: string } | undefined;
-    const rows = (c
-      ? this.db.prepare('SELECT id, ts, type, payload FROM events WHERE ts > ? OR (ts = ? AND id > ?) ORDER BY ts, id').all(c.ts, c.ts, c.id)
-      : this.db.prepare('SELECT id, ts, type, payload FROM events ORDER BY ts, id').all()) as { id: string; ts: string; type: string; payload: string }[];
-    return rows.map((r) => ({ id: r.id, ts: r.ts, type: r.type, payload: JSON.parse(r.payload) }) as TidelineEvent);
+  /** Events that arrived after this consumer's cursor, in arrival order, with their sequence. */
+  pending(consumer: string): { seq: number; event: TidelineEvent }[] {
+    const c = this.db.prepare('SELECT seq FROM cursors WHERE consumer = ?').get(consumer) as { seq: number } | undefined;
+    const rows = this.db.prepare('SELECT rowid AS seq, id, ts, type, payload FROM events WHERE rowid > ? ORDER BY rowid').all(c?.seq ?? 0) as { seq: number; id: string; ts: string; type: string; payload: string }[];
+    return rows.map((r) => ({ seq: r.seq, event: { id: r.id, ts: r.ts, type: r.type, payload: JSON.parse(r.payload) } as TidelineEvent }));
   }
 
-  advance(consumer: string, last: TidelineEvent): void {
-    this.db.prepare('INSERT INTO cursors (consumer, ts, id) VALUES (?, ?, ?) ON CONFLICT(consumer) DO UPDATE SET ts = excluded.ts, id = excluded.id').run(consumer, last.ts, last.id);
+  advance(consumer: string, seq: number): void {
+    this.db.prepare('INSERT INTO cursors (consumer, seq) VALUES (?, ?) ON CONFLICT(consumer) DO UPDATE SET seq = excluded.seq').run(consumer, seq);
+  }
+
+  /** Signals not attached to any policy yet (unmatched or awaiting review). */
+  unattached(): string[] {
+    return (this.db.prepare("SELECT signal_id FROM matches WHERE status <> 'matched'").all() as { signal_id: string }[]).map((r) => r.signal_id);
+  }
+
+  event(id: string): TidelineEvent | null {
+    const r = this.db.prepare('SELECT id, ts, type, payload FROM events WHERE id = ?').get(id) as { id: string; ts: string; type: string; payload: string } | undefined;
+    return r ? ({ id: r.id, ts: r.ts, type: r.type, payload: JSON.parse(r.payload) } as TidelineEvent) : null;
   }
 
   putMatch(signalId: string, m: MatchResult): void {

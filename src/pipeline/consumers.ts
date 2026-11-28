@@ -13,18 +13,26 @@ export function runResolver(store: Store, matcher = new Matcher()): { processed:
   // Rebuild the policy index from every bound policy so far (cheap, and keeps replays exact).
   if (matcher.size === 0) for (const e of store.events()) if (e.type === 'policy_bound') matcher.add(e.payload);
   const pending = store.pending('resolver');
-  for (const e of pending) {
-    if (e.type === 'policy_bound') matcher.add(e.payload);
+  let newPolicy = false;
+  for (const { event: e } of pending) {
+    if (e.type === 'policy_bound') { matcher.add(e.payload); newPolicy = true; }
     if (e.type === 'signal') store.putMatch(e.payload.id, matcher.match(e.payload.subject));
   }
+  // A signal can arrive before the policy it's about is bound: give unattached signals another try.
+  if (newPolicy) {
+    for (const id of store.unattached()) {
+      const e = store.event(`evt_${id}`);
+      if (e?.type === 'signal') store.putMatch(id, matcher.match(e.payload.subject));
+    }
+  }
   const last = pending.at(-1);
-  if (last) store.advance('resolver', last);
+  if (last) store.advance('resolver', last.seq);
   return { processed: pending.length, matcher };
 }
 
 export async function runReader(store: Store, useLlm: boolean): Promise<{ processed: number; method: string }> {
   const pending = store.pending('reader');
-  const texts = pending.flatMap((e) => (e.type === 'signal' && e.payload.text ? [{ id: e.payload.id, text: e.payload.text }] : []));
+  const texts = pending.flatMap(({ event: e }) => (e.type === 'signal' && e.payload.text ? [{ id: e.payload.id, text: e.payload.text }] : []));
   if (useLlm) {
     const readings = await classifyBatch(texts);
     for (const [id, r] of readings) store.putReading(id, r);
@@ -32,6 +40,6 @@ export async function runReader(store: Store, useLlm: boolean): Promise<{ proces
     for (const t of texts) store.putReading(t.id, classifyLexicon(t.text));
   }
   const last = pending.at(-1);
-  if (last) store.advance('reader', last);
+  if (last) store.advance('reader', last.seq);
   return { processed: texts.length, method: useLlm ? 'llm' : 'lexicon' };
 }
