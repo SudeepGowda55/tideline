@@ -49,10 +49,10 @@ export async function explain(policy: Policy, n: Nowcast): Promise<Explanation> 
   const res = await completeJson<{ summary?: string; action?: string }>(SYSTEM, JSON.stringify(facts), 500);
   if (!res?.summary) return templateExplanation(policy, n);
   const valid = new Set(n.evidence.map((e) => e.id));
-  // "[E5,E6]" and "[E5]" both become "[E5][E6]", keeping only ids that exist.
+  // "[E5,E6]", "(E5, E6)" and "[E5]" all become "[E5][E6]", keeping only ids that exist.
   const clean = (s: string) =>
     s
-      .replace(/\[(E\d+(?:\s*,\s*E\d+)*)\]/g, (_m, ids: string) => ids.split(/\s*,\s*/).filter((id) => valid.has(id)).map((id) => `[${id}]`).join(''))
+      .replace(/[[(](E\d+(?:\s*,\s*E\d+)*)[\])]/g, (_m, ids: string) => ids.split(/\s*,\s*/).filter((id) => valid.has(id)).map((id) => `[${id}]`).join(''))
       .replace(/\s{2,}/g, ' ')
       .trim();
   return { summary: clean(res.summary), action: clean(res.action ?? ACTIONS[n.driver] ?? ''), method: 'llm', model: lastCall.model, ms: lastCall.ms };
