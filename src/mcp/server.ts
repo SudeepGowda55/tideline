@@ -50,7 +50,7 @@ server.registerTool('audit_queue', {
 
 server.registerTool('suggested_guidelines', {
   title: 'Guidelines learned from audits',
-  description: "Underwriting rules learned from completed audits (segments whose additional-premium rate beats the book's at 95% confidence). CSV is the shape GIA ingests.",
+  description: "Underwriting rules learned from completed audits (segments whose additional-premium rate beats the book's at 95% confidence). CSV is a file type GIA accepts for guidelines.",
   inputSchema: { asOf, format: z.enum(['json', 'csv']).default('json') },
 }, async (a) => {
   const f = engine.book(asOfParam(a.asOf)).feedback;

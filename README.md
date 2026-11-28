@@ -15,7 +15,7 @@ A workers' comp policy is priced on payroll the business *estimates* at submissi
 | **Nowcast** | For every policy in force: the audit premium as P10 / P50 / P90, as of any date, refreshed as signals arrive. |
 | **Explain** | Names the driver (under-declared payroll, new operations, misclassification, uninsured subcontractors, return premium) and cites each piece of evidence. Model-written notes are checked: citations to ids that don't exist are removed. |
 | **Choose audits** | Ranks expiring policies by expected premium movement and recommends a field audit, a mail/phone audit, or a waiver. |
-| **Learn** | Explains each completed audit from the audit itself, tests segments of the book (broker, trade, "Classification disagreed", "declared no subs"), and emits a guideline rule only when its 95% Wilson lower bound beats the book's rate. Output is CSV, the shape GIA ingests. |
+| **Learn** | Explains each completed audit from the audit itself, tests segments of the book (broker, trade, "Classification disagreed", "declared no subs"), and emits a guideline rule only when its 95% Wilson lower bound beats the book's rate. Output is CSV, a file type GIA accepts for guidelines (the column layout is mine). |
 
 ## How it works
 
@@ -38,7 +38,7 @@ events (submission, policy_bound, signal, audit_completed)
 
 ## Results (synthetic, with caveats)
 
-Ten books the engine was never tuned on, keyword reader, 48 policies each (`npm run heldout`, `data/heldout.json`):
+Ten re-draws of the same 48-policy scenario mix with different random seeds, none of them used for tuning; keyword reader (`npm run heldout`, `data/heldout.json`):
 
 | | mean | range |
 |---|---|---|

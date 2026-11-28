@@ -177,7 +177,7 @@ export function learnRules(outcomes: AuditOutcome[], minSupport = 4): { rules: G
   return { rules: kept, bookRate, audited: outcomes.length };
 }
 
-/** The rules in the CSV shape GIA ingests guidelines as (GIA accepts PDF, Excel or CSV). */
+/** The rules as CSV, one of the file types GIA accepts guidelines in (PDF, Excel or CSV). The column layout is Tideline's own. */
 export function rulesToCsv(rules: GuidelineRule[], asOf: string): string {
   const head = ['rule_id', 'line_of_business', 'condition', 'action', 'rationale', 'support_n', 'additional_premium_rate', 'book_rate', 'wilson_lower_95', 'mean_audit_to_estimate', 'premium_found_usd', 'learned_as_of'];
   const esc = (v: string | number) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
