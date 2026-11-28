@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Desk · Tideline</title>
+  <meta name="description" content="The Tideline desk: drag the date through a synthetic workers' comp book and watch forecasts, alerts, the audit queue and learned guideline rules change, with the evidence behind each." />
+  <link rel="canonical" href="https://tideline.sudeepgowda.tech/desk/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Desk · Tideline" />
+  <meta property="og:description" content="The Tideline desk: drag the date through a synthetic workers' comp book and watch forecasts, alerts, the audit queue and learned guideline rules change, with the evidence behind each." />
+  <meta property="og:url" content="https://tideline.sudeepgowda.tech/desk/" />
+  <meta property="og:image" content="https://tideline.sudeepgowda.tech/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="627" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tideline.sudeepgowda.tech/og.png" />
+</head>
+<body>
+  <main>
+    <div class="wrap page-head">
+      <span class="tag">The desk · 48 synthetic policies</span>
+      <h1 class="display" style="font-size:clamp(2.4rem,6vw,5rem)" data-surf>Pick a day. Read the book.</h1>
+      <p class="lede">Every number below was computed by the engine as of the date you choose, using only what had arrived by then. Click a policy to see its forecast, the evidence it cites, and what the audit later found.</p>
+    </div>
+    <div class="gauge-bar">
+      <div class="wrap">
+        <label for="asof" class="mono">as of</label>
+        <input id="asof" class="tide" type="range" min="0" max="1" step="1" value="0" aria-label="Date the book is read as of" />
+        <output id="asof-out" for="asof">-</output>
+      </div>
+    </div>
+    <div class="wrap" style="padding-bottom:90px">
+      <div class="kpis" id="kpis"></div>
+      <div class="desk">
+        <div>
+          <div class="panel" style="padding:8px 14px 14px; overflow-x:auto">
+            <table class="book" aria-label="Policies">
+              <thead><tr><th>Policy</th><th>Driver</th><th>Declared</th><th>Forecast audit (P10–P90)</th><th>Range</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p class="mono" style="color:var(--ink-mute);margin-top:10px">Range bar: black tick = declared estimate, green band = P10 to P90, green line = P50. Alerted policies first.</p>
+        </div>
+        <aside class="side">
+          <div class="panel">
+            <h3>Audit queue</h3>
+            <p class="mono" style="color:var(--ink-mute)">expiring within 60 days or awaiting audit</p>
+            <ul class="queue" id="queue"></ul>
+          </div>
+          <div class="panel">
+            <h3>Learned guideline rules</h3>
+            <p class="mono" style="color:var(--ink-mute)" id="rules-sub"></p>
+            <ul class="rules" id="rules"></ul>
+            <a class="btn ghost" style="margin-top:12px" href="/data/guidelines.csv" download>Download GIA CSV</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title"><button class="close" id="d-close" aria-label="Close">×</button><div id="d-body"></div></div>
+  <script type="module" src="/src/desk.js"></script>
+</body>
+</html>
