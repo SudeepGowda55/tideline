@@ -2,7 +2,7 @@ import { boot, DRIVER, esc, gauge, getJson, gsap, kmoney, money, reduced, Scroll
 
 boot();
 
-const [story, held] = await Promise.all([getJson('/data/story.json'), getJson('/data/heldout.json')]);
+const [story, held] = await Promise.all([getJson('/api/v1/story'), getJson('/data/heldout.json')]);
 const $ = (id) => document.getElementById(id);
 const monthLabel = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const alertIdx = Math.max(0, story.series.findIndex((s) => s.driver !== 'none'));
@@ -17,7 +17,13 @@ if (opening) $('s-q0').innerHTML = `${esc(opening.label)}<small>services page, $
 $('s-q1').innerHTML = story.signals.filter((s) => s.code === '5551').slice(0, 3).map((s) => `<div class="quote">${esc(s.label)}<small>${s.kind.replace('_', ' ')}, ${s.observedAt} · read as ${s.code}</small></div>`).join('');
 $('s-p50').textContent = money(atAlert.p50);
 $('s-range').textContent = `${money(atAlert.p10)} to ${money(atAlert.p90)}`;
-$('s-note').innerHTML = esc(story.explanation.summary).replace(/\[(E\d+)\]/g, '<span class="cite">$1</span>');
+// The note in chapter three is written live by the model for the alert month.
+$('s-note').innerHTML = '<span class="mono">Writing the note: live call to the model…</span>';
+fetch(`/api/v1/policies/${story.policyId}/explain?asOf=${atAlert.asOf}`).then((r) => r.json()).then((n) => {
+  const note = n.summary ? n : n.fallback;
+  if (!note) return;
+  $('s-note').innerHTML = `${esc(note.summary).replace(/\[(E\d+)\]/g, '<span class="cite">$1</span>')}<small class="mono" style="display:block;margin-top:8px;color:var(--ink-mute)">${note.method === 'llm' ? `written just now by ${esc(note.model)} in ${note.ms} ms` : 'template note (model busy)'}</small>`;
+});
 $('s-audit').textContent = money(story.audit);
 const leadDays = Math.round((Date.parse(story.auditAt) - Date.parse(story.firstAlert)) / 86_400_000);
 $('s-lead').textContent = `${leadDays} days`;

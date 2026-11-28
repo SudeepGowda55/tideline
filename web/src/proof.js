@@ -2,7 +2,7 @@ import { boot, DRIVER, esc, getJson, gsap, money, reduced, ScrollTrigger, surfac
 
 boot();
 const $ = (id) => document.getElementById(id);
-const [held, metrics, truth, book] = await Promise.all([getJson('/data/heldout.json'), getJson('/data/metrics.json'), getJson('/data/truth.json'), getJson('/data/book.json')]);
+const [held, metrics, truth, live] = await Promise.all([getJson('/data/heldout.json'), getJson('/data/metrics.json'), getJson('/data/truth.json'), getJson('/api/v1/policies?asOf=2026-10-01')]);
 const S = held.summary;
 const rng = (k, f = (x) => x) => `range ${f(S[k].min)} to ${f(S[k].max)}`;
 const pct = (x) => `${Math.round(x * 100)}%`;
@@ -37,11 +37,10 @@ $('overtime').innerHTML = `Pay-as-you-go reports show gross wages, but audits ex
 $('llm').innerHTML = `Honestly: not much on this data. Reading class of work from text, a model (${esc(metrics.meta.llm.model === 'none' ? 'answers replayed from the cached run' : `${metrics.meta.llm.provider} ${metrics.meta.llm.model}`)}) plus the keyword backup found the true class in ${pct(metrics.reading.recall)} of texts, against about ${pct(S.readingRecall.mean)} for keywords alone. The backup can only add codes, so this can't come out worse by construction. Driver accuracy was the same either way. The model's bigger job is the underwriter note, and every citation in it is checked.`;
 $('match').innerHTML = `${metrics.matching.correct} of ${metrics.matching.autoMatched} automatic matches on the demo book were right, with ${metrics.matching.sentToReview} sent to review; across the unseen books precision averaged ${(S.matchingPrecision.mean * 100).toFixed(1)}%. Each book plants look-alike businesses (same trade, similar name, sometimes the same city) that must not be attached.`;
 
-const auditBy = new Map();
-await Promise.all(book.policies.map(async (p) => auditBy.set(p.id, await getJson(`/data/policies/${p.id}.json`))));
-$('truth').innerHTML = book.policies.map((p) => {
-  const t = truth[p.id]; const d = auditBy.get(p.id); const ok = t.expectedDriver === p.finalDriver;
-  return `<tr><td><b>${esc(p.insured)}</b> <span class="mono" style="color:var(--ink-mute)">${p.id}</span></td><td class="mono">${esc(t.scenario.replace(/_/g, ' '))}</td><td>${esc(DRIVER[p.finalDriver])}</td><td class="${ok ? 'ok' : 'miss'}">${ok ? '✓' : '✗'}</td><td class="mono">${money(d.finalForecast.p50)}</td><td class="mono c-kelp">${money(d.audit.premium)}</td></tr>`;
+// Computed live by the API (keyword reader for the book), against the planted labels.
+$('truth').innerHTML = live.map((p) => {
+  const t = truth[p.policyId]; const ok = t.expectedDriver === p.finalDriver;
+  return `<tr><td><b>${esc(p.insured)}</b> <span class="mono" style="color:var(--ink-mute)">${p.policyId}</span></td><td class="mono">${esc(t.scenario.replace(/_/g, ' '))}</td><td>${esc(DRIVER[p.finalDriver])}</td><td class="${ok ? 'ok' : 'miss'}">${ok ? '✓' : '✗'}</td><td class="mono">${money(p.finalP50)}</td><td class="mono c-kelp">${p.audit ? money(p.audit.premium) : '–'}</td></tr>`;
 }).join('');
 
 surfacing(); // observe the cards added above

@@ -56,6 +56,23 @@
       </div>
     </section>
 
+    <section class="pad" style="padding-top:0">
+      <div class="wrap grid two">
+        <div>
+          <span class="tag">Try the reader · live model call</span>
+          <h2 class="title" data-surf>What work is this?</h2>
+          <p class="lede">Paste a job post, a services page or a permit. The API sends it to the model, which must quote your text for every class code it returns; a quote that isn't in your text is thrown away. The keyword reader runs alongside, so you can compare.</p>
+        </div>
+        <div class="panel">
+          <form class="calc" id="c-form">
+            <label>Text <textarea id="c-text" rows="4" maxlength="1500" style="font:400 14px var(--mono);padding:8px 10px;border:1px solid var(--line-strong);background:var(--paint);color:var(--ink)">We're hiring two crew members to haul bundles up ladders and strip old layers down to the deck. Fall-protection training on day one.</textarea></label>
+            <button class="btn sea" type="submit">Read it</button>
+          </form>
+          <div id="c-out" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="pad solid sea">
       <div class="wrap grid two">
         <div>
@@ -111,7 +128,7 @@ ingest_signal        add a job post, permit, payroll…</pre>
         </div>
         <div class="grid three" style="margin-top:28px">
           <div class="panel reveal"><h3>Every claim is checkable</h3><p>Forecast components cite evidence ids. A model quote that isn't in the source text is dropped; a citation to an id that doesn't exist is removed from the note.</p></div>
-          <div class="panel reveal"><h3>No model needed to run</h3><p>Without a key it falls back to keywords and templates. Model answers are cached on disk by prompt, so a build reproduces the published run without calling anything.</p></div>
+          <div class="panel reveal"><h3>No model needed to run</h3><p>Without a key it falls back to keywords and templates. On this site the model is called live, server-side, for notes, signals and the reader above. The key never reaches the browser.</p></div>
           <div class="panel reveal"><h3>Plain stack</h3><p>Node 22 with TypeScript type stripping, node:sqlite, zod at the boundary, the MCP SDK. 21 tests: rules, matching, quotes, idempotent replay, forecast modules, end to end.</p></div>
         </div>
       </div>

@@ -7,8 +7,8 @@ boot();
 const $ = (id) => document.getElementById(id);
 
 // ---------- matcher over the real 48 insureds ----------
-const book = await getJson('/data/book.json');
-const details = await Promise.all(book.policies.map((p) => getJson(`/data/policies/${p.id}.json`)));
+const insureds = await getJson('/api/v1/insureds');
+const details = insureds.map((x) => ({ policy: { id: x.id, insured: x.insured } }));
 const matcher = new Matcher();
 for (const d of details) matcher.add({ id: d.policy.id, insured: d.policy.insured });
 
@@ -49,3 +49,16 @@ function runRules() {
 }
 $('r-form').addEventListener('input', runRules);
 runRules();
+
+// ---------- the reader: a live model call ----------
+$('c-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('c-out').innerHTML = '<p class="mono">Reading: live call to the model…</p>';
+  const r = await fetch('/api/v1/classify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: $('c-text').value }) });
+  const d = await r.json();
+  if (!r.ok && !d.keywords) { $('c-out').innerHTML = `<p class="empty">${esc(d.error ?? 'Failed')}</p>`; return; }
+  const row = (c, title) => `<li><b>${c.classCode}</b> ${esc(title ?? '')} <span class="mono">· ${c.confidence.toFixed(2)}</span><br>“${esc(c.quote)}”</li>`;
+  const kw = d.keywords.codes;
+  $('c-out').innerHTML = `${d.reading ? `<h3 style="margin:0">Model</h3><ul class="evidence">${d.reading.codes.filter((c) => d.titles?.[c.classCode]).map((c) => row(c, d.titles[c.classCode])).join('') || '<li class="empty">No class of work found.</li>'}</ul><p class="mono" style="color:var(--ink-mute)">${esc(d.model)} · ${d.ms} ms · includes keyword hits as a safety net</p>` : `<p class="empty">${esc(d.error ?? 'No model configured.')}</p>`}
+    <h3 style="margin:12px 0 0">Keywords alone</h3><ul class="evidence">${kw.map((c) => row(c)).join('') || '<li class="empty">No keyword matched.</li>'}</ul>`;
+});
