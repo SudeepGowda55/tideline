@@ -31,7 +31,7 @@ export function mountChrome() {
   const foot = document.createElement('footer');
   foot.innerHTML = `<div class="wrap"><span>Tideline · audit nowcasting for workers' comp · built by Sudeep Gowda. All businesses, people and figures in the demo book are synthetic.</span><span><a href="${REPO}" target="_blank" rel="noreferrer">Source on GitHub</a></span></div>`;
   document.body.append(foot);
-  const onScroll = () => nav.classList.toggle('solid', window.scrollY > 40);
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 40);
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 }
@@ -177,8 +177,9 @@ export function soundingCursor() {
     lead.setAttribute('d', `M${wx},${wy - 9 * s} C${wx + 5 * s},${wy - 2 * s} ${wx + 4.5 * s},${wy + 6 * s} ${wx},${wy + 6 * s} C${wx - 4.5 * s},${wy + 6 * s} ${wx - 5 * s},${wy - 2 * s} ${wx},${wy - 9 * s} Z`);
     ringR += ((over ? 17 : 0) - ringR) * 0.2;
     ring.setAttribute('cx', String(wx)); ring.setAttribute('cy', String(wy)); ring.setAttribute('r', ringR.toFixed(1));
-    const label = over ? (over.getAttribute('aria-label') || over.textContent || '').trim().split('\n')[0].slice(0, 26) : gauge.read?.(wy) ?? `${(wy / innerHeight * 10).toFixed(1)} fathoms`;
+    const label = over ? (over.getAttribute('aria-label') || over.textContent || '').trim().split('\n')[0].slice(0, 26) : gauge.read?.(wy) ?? '';
     read.textContent = over ? `touch: ${label}` : label;
+    read.style.display = read.textContent ? 'block' : 'none';
     read.style.left = `${wx}px`; read.style.top = `${wy}px`;
     requestAnimationFrame(tick);
   };

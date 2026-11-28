@@ -225,8 +225,9 @@ export function createScene(canvas, data) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.26, 40), new THREE.MeshBasicMaterial({ color: '#f2f1e9', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2;
     front.add(g, ring);
-    const x = -5.5 + (i % 6) * 2.1 + (i > 5 ? 1 : 0);
-    const z = 2.2 + (i % 3) * 1.6 + (i > 5 ? 1.2 : 0);
+    // Spread between the copy and the gauge staff, near the wall.
+    const x = 0.2 + (i % 5) * 1.35 + (i > 4 ? 0.6 : 0);
+    const z = 1.4 + (i % 3) * 1.1 + (i > 4 ? 0.8 : 0);
     return { s, g, ring, x, z, color: KIND[s.kind] ?? '#e2552b', arrived: -1, month: s.month };
   });
   front.add(new THREE.HemisphereLight('#fffaf0', '#2b4a46', 1.4));
@@ -258,8 +259,9 @@ export function createScene(canvas, data) {
     camera.aspect = W / H;
     const portrait = W < H;
     camera.fov = portrait ? 52 : 38;
-    camera.position.set(0, portrait ? 6.2 : 4.6, portrait ? 21 : 17.5);
-    camera.lookAt(0, portrait ? 1.6 : 1.2, 0);
+    // Look up at the wall so the waterline sits in the lower third, under the copy.
+    camera.position.set(0, portrait ? 6.6 : 5.4, portrait ? 21 : 17.5);
+    camera.lookAt(0, portrait ? 3.6 : 3.4, 0);
     camera.updateProjectionMatrix();
     // staff on the right third, painted lines span the wall
     const right = screenToWall(portrait ? 0.86 : 0.83, 0.5);
@@ -288,7 +290,7 @@ export function createScene(canvas, data) {
     const [, ly] = toPx(0, declaredY);
     g.fillStyle = '#f7f4ec';
     g.fillRect(0, ly - 5, paint.width, 10);
-    const left = screenToWall(innerWidth < 640 ? 0.045 : 0.04, 0.5);
+    const left = screenToWall(innerWidth < 640 ? 0.06 : 0.47, 0.5);
     const [lx] = toPx(left.x, 0);
     g.font = '400 22px "Saira Stencil One", sans-serif';
     g.fillText(`DECLARED  ${moneyK(est)}`, lx, ly - 14);
@@ -305,12 +307,13 @@ export function createScene(canvas, data) {
   // ---- adaptive quality ----
   let avg = 16, lastT = performance.now();
   let running = true;
-  const clock = new THREE.Clock();
+  const clock = new THREE.Timer();
   const tmp = new THREE.Vector3();
 
   function render() {
     if (!running) return;
-    const t = clock.getElapsedTime();
+    clock.update();
+    const t = clock.getElapsed();
     const now = performance.now();
     avg = avg * 0.95 + (now - lastT) * 0.05; lastT = now;
     if (avg > 24 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); layout(); avg = 16; }
@@ -339,7 +342,7 @@ export function createScene(canvas, data) {
       const age = b.arrived < 0 ? -1 : t - b.arrived;
       const drop = age < 0 ? 6 : Math.max(0, 6 - age * 9);
       const bob = Math.sin(t * 1.6 + b.x) * 0.06;
-      b.g.position.set(b.x, live.level - 0.12 + drop + bob, b.z);
+      b.g.position.set(b.x, live.level + 0.1 + drop + bob, b.z);
       b.g.rotation.z = Math.sin(t * 1.1 + b.z) * 0.12;
       b.g.visible = age >= 0 && recede < 0.9;
       const ra = age < 0 ? 0 : Math.max(0, 1 - age / 1.6);
@@ -360,6 +363,8 @@ export function createScene(canvas, data) {
 
   layout();
   addEventListener('resize', layout);
+  // The stencil webfont is drawn into canvas textures: redraw once it has loaded.
+  document.fonts?.ready.then(() => { drawPaint(); drawStaff(); });
   requestAnimationFrame(render);
 
   return {

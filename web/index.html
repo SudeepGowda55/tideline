@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tideline · Read the audit before the audit</title>
+  <meta name="description" content="Tideline forecasts what a workers' comp premium audit will find while the policy is still in force, cites the evidence, and turns finished audits into underwriting rules." />
+  <link rel="canonical" href="https://tideline.sudeepgowda.tech/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Tideline · Read the audit before the audit" />
+  <meta property="og:description" content="Tideline forecasts what a workers' comp premium audit will find while the policy is still in force, cites the evidence, and turns finished audits into underwriting rules." />
+  <meta property="og:url" content="https://tideline.sudeepgowda.tech/" />
+  <meta property="og:image" content="https://tideline.sudeepgowda.tech/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="627" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tideline.sudeepgowda.tech/og.png" />
+</head>
+<body>
+  <canvas id="world" aria-label="A harbour wall. The water level is one policy's forecast audit premium, the painted line is what the business declared, and buoys are the signals that moved the forecast."></canvas>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 class="display" data-surf>The audit is a year late.</h1>
+        <p class="lede">A workers' comp policy is priced on payroll the business <em>estimates</em>. The premium audit finds out what really happened, months after the policy ends. Tideline reads the signals during the term and forecasts what that audit will find, with a range, a reason and the evidence.</p>
+        <div class="hero-cta">
+          <a class="btn" href="/desk/">Open the desk</a>
+          <a class="btn ghost" href="#story">Watch one policy</a>
+        </div>
+      </div>
+      <div class="hud" aria-live="off">
+        <span class="sim">Replay</span>
+        <span id="hud-name">loading</span>
+        <span>month <b id="hud-month">-</b></span>
+        <span>declared <b id="hud-est">-</b></span>
+        <span>forecast audit <b id="hud-p50">-</b> <span id="hud-range"></span></span>
+        <span id="hud-driver"></span>
+      </div>
+    </section>
+
+    <section class="story" id="story" aria-label="One policy, month by month">
+      <div class="chapter" data-month="0">
+        <div class="card">
+          <span class="tag">At binding</span>
+          <h3>A carpenter declares its payroll.</h3>
+          <p><b id="s-name">Cedar &amp; Stone</b> told the carrier it does residential remodeling: carpentry, class 5645. The painted line on the wall is that declaration, <b id="s-est" class="c-paint">-</b> of premium. Classification agreed with the code. Nothing to flag.</p>
+          <div class="quote" id="s-q0"></div>
+        </div>
+      </div>
+      <div class="chapter" data-month="6">
+        <div class="card">
+          <span class="tag">Month six</span>
+          <h3>It starts roofing.</h3>
+          <p>The services page adds reroofing, a job board shows it hiring roofers, and the city issues a tear-off permit. Each one arrives as a buoy. Tideline matches each record to the right policy, despite the variant names, and reads which class of work each one describes.</p>
+          <div id="s-q1"></div>
+        </div>
+      </div>
+      <div class="chapter" data-month="7">
+        <div class="card">
+          <span class="tag">Month seven</span>
+          <h3>The water rises past the paint.</h3>
+          <p>Roofing (5551) is rated about 1.7 times carpentry here and is not on the policy. Tideline's forecast moves to <b id="s-p50" class="c-sea">-</b>, a range of <span id="s-range"></span>, and it says why:</p>
+          <div class="note-box" id="s-note"></div>
+        </div>
+      </div>
+      <div class="chapter" data-month="12" data-recede="1">
+        <div class="card">
+          <span class="tag">After the audit</span>
+          <h3>The tide goes out. The mark stays.</h3>
+          <p>The premium audit came in at <b id="s-audit" class="c-kelp">-</b>, against <b id="s-est2">-</b> declared. That's the kelp line on the wall. Tideline had it inside its range <b id="s-lead">-</b> before the audit was done, early enough to endorse the policy instead of sending a surprise bill.</p>
+          <div class="figure-row">
+            <div class="fig"><b class="c-paint" id="f-est">-</b><span>declared</span></div>
+            <div class="fig"><b class="c-sea" id="f-fc">-</b><span>forecast, month 7</span></div>
+            <div class="fig"><b class="c-kelp" id="f-aud">-</b><span>audit</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="solid">
+      <section class="pad">
+        <div class="wrap">
+          <span class="tag">What it does</span>
+          <h2 class="title" data-surf>Four things a carrier can use.</h2>
+          <div class="grid four" style="margin-top:28px">
+            <div class="panel reveal"><h3>Nowcast</h3><p>For every policy in force: what the audit will most likely find, as P10, P50 and P90 premium, refreshed as signals arrive.</p></div>
+            <div class="panel reveal"><h3>Explain</h3><p>Each forecast names its driver (growth, new operations, misclassification, uninsured subcontractors, return premium) and cites the source behind it.</p></div>
+            <div class="panel reveal"><h3>Choose audits</h3><p>Ranks expiring policies by expected premium movement and recommends field, mail-or-phone, or waive.</p></div>
+            <div class="panel reveal"><h3>Learn</h3><p>Turns completed audits into guideline rules in the CSV shape GIA ingests, only when the evidence clears a 95% confidence bar.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pad solid sea">
+        <div class="wrap">
+          <span class="tag">Measured on books it was never tuned on</span>
+          <h2 class="title" data-surf>Ten unseen books, 48 policies each.</h2>
+          <p class="lede">All the data is synthetic and I wrote both the generator and the engine, so these numbers show the method works, not real-world accuracy. <a href="/proof/">Proof</a> has every figure, the misses, and what the language model does and doesn't add.</p>
+          <div class="grid four" style="margin-top:30px" id="stats"></div>
+        </div>
+      </section>
+
+      <section class="pad">
+        <div class="wrap">
+          <span class="tag">Built around what NeuralMetrics already ships</span>
+          <h2 class="title" data-surf>Reads their outputs. Adds the months in between.</h2>
+          <p class="lede">Tideline uses only what NeuralMetrics' public product pages say their tools produce. It is an independent prototype, not affiliated with NeuralMetrics.</p>
+          <div style="margin-top:26px">
+            <div class="fit-row fit-head"><span>Their product</span><span>What Tideline reads from it</span><span>What Tideline adds</span></div>
+            <div class="fit-row reveal"><h3>GIA &amp; GIA Lite</h3><p>Eligible / Refer / Ineligible with reasons, and appetite guidelines uploaded as PDF, Excel or CSV.</p><p>Guideline rules learned from audits, written in the CSV shape GIA already ingests.</p></div>
+            <div class="fit-row reveal"><h3>Classification</h3><p>WC class code with a confidence score and reasoning.</p><p>When Classification disagrees with the application, the audit forecast prices that disagreement on day one.</p></div>
+            <div class="fit-row reveal"><h3>Risk Intelligence &amp; ARKUS</h3><p>Signals with confidence, a source link and a timestamp, captured at submission.</p><p>The same kind of signal watched through the policy term, matched to the right insured, read for class of work.</p></div>
+            <div class="fit-row reveal"><h3>CHRIS</h3><p>Audit output: employees, class codes, wages, overtime, variances.</p><p>Applies the audit rules early (overtime premium, officer limits, uninsured subs, clerical separation) and closes the loop back to underwriting.</p></div>
+            <div class="fit-row reveal"><h3>NM-MCP</h3><p>Five risk tools for agents (submit company, status, company data).</p><p>Six MCP tools that sit beside them: alerts, nowcast, explain, audit queue, guidelines, ingest signal.</p></div>
+          </div>
+          <div class="hero-cta" style="margin-top:34px">
+            <a class="btn sea" href="/how/">How it works</a>
+            <a class="btn ghost" href="/proof/">See the proof</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/src/home.js"></script>
+</body>
+</html>
