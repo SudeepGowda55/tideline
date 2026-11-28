@@ -2,7 +2,9 @@
 
 **Read the audit before the audit.** Tideline forecasts what a workers' compensation premium audit will find while the policy is still in force, says why, cites the evidence, and turns completed audits into underwriting rules.
 
-Live: https://tideline.sudeepgowda.tech · Desk: https://tideline.sudeepgowda.tech/desk/
+Live: https://tideline.sudeepgowda.tech · Desk: https://tideline.sudeepgowda.tech/desk/ · Walkthrough on YouTube: https://youtu.be/5BTYa3R8sHM
+
+https://github.com/user-attachments/assets/6a1688ad-8154-420d-a06f-b0d673b94cad
 
 A workers' comp policy is priced on payroll the business *estimates* at submission. The premium audit finds out what really happened, typically two or three months after the policy ends, and the carrier then bills (or refunds) the difference. In between, the business may hire a crew, start a riskier kind of work, or pay subcontractors who have no insurance of their own. Tideline watches that gap.
 
