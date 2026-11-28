@@ -60,11 +60,20 @@ export function evaluate(engine: Engine, truth: Truth) {
   });
 
   // 4. Lead time: first month the correct alert appears and stays until expiry.
+  // Misclassification is visible at binding (Classification disagreed with the application),
+  // so it is reported separately: the in-term figures cover only what happened after binding.
   const leads: number[] = [];
   let caughtBeforeExpiry = 0, shouldAlert = 0, recoverable = 0, recoveredEarly = 0;
+  const atBind = { policies: 0, caughtAtBinding: 0, premiumMovement: 0 };
   for (const p of policies) {
     const t = truth.policies[p.id]!;
     if (t.expectedDriver === 'none') continue;
+    if (t.expectedDriver === 'misclassification') {
+      atBind.policies++;
+      atBind.premiumMovement += Math.abs(t.auditPremium - engine.nowcast(p.id, addDays(p.expiry, -1))!.estimatePremium);
+      if (engine.nowcast(p.id, addMonths(p.effective, 1))!.driver === 'misclassification') atBind.caughtAtBinding++;
+      continue;
+    }
     shouldAlert++;
     const audit = ctx.get(p.id)!.audit!;
     const variance = Math.abs(t.auditPremium - engine.nowcast(p.id, addDays(p.expiry, -1))!.estimatePremium);
@@ -83,7 +92,7 @@ export function evaluate(engine: Engine, truth: Truth) {
     }
   }
   leads.sort((a, b) => a - b);
-  const lead = { shouldAlert, caughtBeforeExpiry, medianDaysBeforeAudit: leads.length ? leads[Math.floor(leads.length / 2)]! : 0, minDays: leads[0] ?? 0, maxDays: leads.at(-1) ?? 0, premiumMovement: Math.round(recoverable), flaggedAtLeast90DaysBeforeExpiry: Math.round(recoveredEarly) };
+  const lead = { scope: 'in-term drivers: growth, new operations, uninsured subcontractors, return premium', shouldAlert, caughtBeforeExpiry, medianDaysBeforeAudit: leads.length ? leads[Math.floor(leads.length / 2)]! : 0, minDays: leads[0] ?? 0, maxDays: leads.at(-1) ?? 0, premiumMovement: Math.round(recoverable), flaggedAtLeast90DaysBeforeExpiry: Math.round(recoveredEarly), atBinding: { ...atBind, premiumMovement: Math.round(atBind.premiumMovement) } };
 
   // 5. Overtime trap: a naive projection of gross pay-as-you-go wages vs Tideline.
   let naiveFalse = 0, tidelineFalse = 0, otPolicies = 0;

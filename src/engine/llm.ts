@@ -23,7 +23,7 @@ type CacheEntry = { content: string; usage?: { in: number; out: number } };
 /** prompt hash -> "provider:model" -> response */
 type Cache = Record<string, Record<string, CacheEntry>>;
 let cache: Cache | null = null;
-export const usage = { calls: 0, cached: 0, inputTokens: 0, outputTokens: 0 };
+export const usage = { calls: 0, cached: 0, inputTokens: 0, outputTokens: 0, replayedFrom: '' };
 
 function loadCache(): Cache {
   if (!cache) cache = existsSync(CACHE_FILE) ? (JSON.parse(readFileSync(CACHE_FILE, 'utf8')) as Cache) : {};
@@ -57,6 +57,7 @@ export async function completeJson<T>(system: string, user: string, maxTokens = 
     const replay = Object.entries(slot).sort(([a], [b]) => Number(b.startsWith('openai')) - Number(a.startsWith('openai')))[0];
     if (!replay) return null;
     usage.cached++;
+    usage.replayedFrom = replay[0];
     return safeParse<T>(replay[1].content);
   }
   const ep = ENDPOINTS[p];
