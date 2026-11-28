@@ -1,7 +1,13 @@
 {
-  "installCommand": "npm ci --prefix web",
+  "installCommand": "npm ci && npm ci --prefix web",
   "buildCommand": "npm run build --prefix web",
   "outputDirectory": "web/dist",
   "framework": null,
-  "trailingSlash": true
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 30,
+      "includeFiles": "{src/**,data/book.json,node_modules/zod/**}"
+    }
+  },
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]
 }
