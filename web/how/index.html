@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How it works · Tideline</title>
+  <meta name="description" content="How Tideline works: an idempotent event log, entity resolution across messy records, a class-of-work reader with verified quotes, a Monte Carlo audit nowcast and a feedback loop into underwriting." />
+  <link rel="canonical" href="https://tideline.sudeepgowda.tech/how/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="How it works · Tideline" />
+  <meta property="og:description" content="How Tideline works: an idempotent event log, entity resolution across messy records, a class-of-work reader with verified quotes, a Monte Carlo audit nowcast and a feedback loop into underwriting." />
+  <meta property="og:url" content="https://tideline.sudeepgowda.tech/how/" />
+  <meta property="og:image" content="https://tideline.sudeepgowda.tech/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="627" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tideline.sudeepgowda.tech/og.png" />
+</head>
+<body>
+  <main>
+    <div class="wrap page-head">
+      <span class="tag">How it works</span>
+      <h1 class="display" style="font-size:clamp(2.4rem,6vw,5rem)" data-surf>Five steps, one log.</h1>
+      <p class="lede">Everything Tideline knows arrives as an event: a submission, a bound policy, an in-term signal, a completed audit. Two consumers turn signals into facts; the forecaster reads the facts as of any date. Replaying the log rebuilds every table exactly.</p>
+      <div class="flow">
+        <div class="step reveal"><h3>Log</h3><p>Append-only events in SQLite (node:sqlite). Same id twice is a no-op. Consumers keep a cursor on arrival order, so a permit dated last month that arrives today is still processed.</p></div>
+        <div class="step reveal"><h3>Match</h3><p>Which insured is this record about? A weighted vote over FEIN, website, phone, name, city and street, with a margin check against the runner-up. Look-alikes go to review.</p></div>
+        <div class="step reveal"><h3>Read</h3><p>What work does the text describe? A model returns class codes with a quote that must appear in the source. Keywords back it up and can only add codes.</p></div>
+        <div class="step reveal"><h3>Forecast</h3><p>Five modules (growth, new operations, misclassification, uninsured subs, pay-as-you-go actuals) feed a 400-run Monte Carlo. Out comes P10, P50, P90 and the cited evidence.</p></div>
+        <div class="step reveal"><h3>Learn</h3><p>Completed audits are explained from the audit itself, then book segments are tested. A rule ships only when its 95% Wilson lower bound beats the book rate.</p></div>
+      </div>
+    </div>
+
+    <section class="pad">
+      <div class="wrap grid two">
+        <div>
+          <span class="tag">Try the matcher</span>
+          <h2 class="title" data-surf>Which policy is this?</h2>
+          <p class="lede">This runs the engine's own <span class="mono">match.ts</span> in your browser against all 48 insureds. Job boards drop the street, permits misspell names, payroll files add a FEIN. Try a typo, a different city, or a wrong FEIN.</p>
+        </div>
+        <div class="panel">
+          <form class="calc" id="m-form" autocomplete="off">
+            <label>Name on the record <input id="m-name" value="CEDAR AND STONE REMODELING" /></label>
+            <div class="grid two" style="gap:10px">
+              <label>City <input id="m-city" value="Phoenix" /></label>
+              <label>State <select id="m-state"><option>GA</option><option>NC</option><option selected>AZ</option><option>TN</option><option>FL</option></select></label>
+            </div>
+            <div class="grid two" style="gap:10px">
+              <label>Phone (optional) <input id="m-phone" placeholder="(602) 555-0100" /></label>
+              <label>FEIN (optional) <input id="m-fein" placeholder="12-3456789" /></label>
+            </div>
+          </form>
+          <div id="m-out" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pad solid sea">
+      <div class="wrap grid two">
+        <div>
+          <span class="tag">Try the audit rules</span>
+          <h2 class="title" data-surf>Why "audited minus declared" is wrong.</h2>
+          <p class="lede">Premium audits don't count payroll the way a payroll report does. This runs the engine's <span class="mono">rules.ts</span>: overtime premium is excluded, officers are held between state limits, uninsured subcontractors become payroll, and a "clerical" employee with field duties moves to the governing class. Rates are illustrative.</p>
+        </div>
+        <div class="panel" style="background:var(--paint);color:var(--ink)">
+          <form class="calc" id="r-form">
+            <div class="grid two" style="gap:10px">
+              <label>Roofer wages (5551) <input id="r-wages" type="number" value="61500" min="0" step="500" /></label>
+              <label>of which overtime pay <input id="r-ot" type="number" value="9000" min="0" step="500" /></label>
+            </div>
+            <div class="grid two" style="gap:10px">
+              <label>Officer pay <input id="r-off" type="number" value="210000" min="0" step="1000" /></label>
+              <label>State <select id="r-state"><option>GA</option><option>NC</option><option>AZ</option><option>TN</option><option>FL</option></select></label>
+            </div>
+            <div class="grid two" style="gap:10px">
+              <label>"Clerical" wages <input id="r-cl" type="number" value="42000" min="0" step="500" /></label>
+              <label>Clerk's duties <select id="r-duty"><option value="clerical">office only</option><option value="mixed">also visits job sites</option></select></label>
+            </div>
+            <label>Paid to a subcontractor with no certificate <input id="r-sub" type="number" value="25000" min="0" step="500" /></label>
+          </form>
+          <div id="r-out" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pad">
+      <div class="wrap">
+        <span class="tag">Use it from code or an agent</span>
+        <h2 class="title" data-surf>REST and MCP, same engine.</h2>
+        <div class="grid two" style="margin-top:22px">
+          <div>
+            <h3>REST</h3>
+            <pre class="code">GET  /v1/book?asOf=2025-10-01
+GET  /v1/policies/POL-1033/nowcast?asOf=2025-10-01
+GET  /v1/policies/POL-1033/explain
+GET  /v1/audit-queue?asOf=2026-02-01
+GET  /v1/guidelines.csv?asOf=2026-09-01
+POST /v1/signals           # validated, then matched,
+                           # read and re-forecast</pre>
+          </div>
+          <div>
+            <h3>MCP tools</h3>
+            <pre class="code">list_alerts          policies likely to move at audit
+get_nowcast          P10/P50/P90 + components + evidence
+explain_policy       underwriter note with citations
+audit_queue          field / mail-phone / waive
+suggested_guidelines learned rules, JSON or GIA CSV
+ingest_signal        add a job post, permit, payroll…</pre>
+          </div>
+        </div>
+        <div class="grid three" style="margin-top:28px">
+          <div class="panel reveal"><h3>Every claim is checkable</h3><p>Forecast components cite evidence ids. A model quote that isn't in the source text is dropped; a citation to an id that doesn't exist is removed from the note.</p></div>
+          <div class="panel reveal"><h3>No model needed to run</h3><p>Without a key it falls back to keywords and templates. Model answers are cached on disk by prompt, so a build reproduces the published run without calling anything.</p></div>
+          <div class="panel reveal"><h3>Plain stack</h3><p>Node 22 with TypeScript type stripping, node:sqlite, zod at the boundary, the MCP SDK. 21 tests: rules, matching, quotes, idempotent replay, forecast modules, end to end.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/how.js"></script>
+</body>
+</html>

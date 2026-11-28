@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Proof · Tideline</title>
+  <meta name="description" content="Tideline's numbers on ten synthetic books it was never tuned on: driver accuracy, forecast error, lead time, audit selection, and what the language model does and does not add." />
+  <link rel="canonical" href="https://tideline.sudeepgowda.tech/proof/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Proof · Tideline" />
+  <meta property="og:description" content="Tideline's numbers on ten synthetic books it was never tuned on: driver accuracy, forecast error, lead time, audit selection, and what the language model does and does not add." />
+  <meta property="og:url" content="https://tideline.sudeepgowda.tech/proof/" />
+  <meta property="og:image" content="https://tideline.sudeepgowda.tech/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="627" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tideline.sudeepgowda.tech/og.png" />
+</head>
+<body>
+  <main>
+    <div class="wrap page-head">
+      <span class="tag">Proof</span>
+      <h1 class="display" style="font-size:clamp(2.4rem,6vw,5rem)" data-surf>Measured, with the caveats.</h1>
+      <p class="lede">Every book here is synthetic, and I wrote both the generator and the engine, so this shows the method works end to end and how it would be measured on a carrier's real audited book. It is not a claim about real-world accuracy. The published demo book was used to tune the engine; the headline numbers come from ten books it never saw.</p>
+    </div>
+
+    <section class="pad" style="padding-top:20px">
+      <div class="wrap">
+        <span class="tag">Ten unseen books · keyword reader · 48 policies each</span>
+        <h2 class="title" data-surf>Mean, with the range.</h2>
+        <div class="grid four" id="held" style="margin-top:22px"></div>
+      </div>
+    </section>
+
+    <section class="pad solid sea">
+      <div class="wrap grid two">
+        <div>
+          <span class="tag">Through the policy year</span>
+          <h2 class="title" data-surf>It gets right as evidence arrives.</h2>
+          <p class="lede">Policies with the correct driver at each point in the term, on the ten unseen books. Early on most changes haven't happened yet, so most misses are changes that are still to come.</p>
+        </div>
+        <div class="bars" id="through"></div>
+      </div>
+    </section>
+
+    <section class="pad">
+      <div class="wrap grid two">
+        <div>
+          <span class="tag">Where to send auditors</span>
+          <h2 class="title" data-surf>Rank by movement, not size.</h2>
+          <p class="lede">Audit only the top quarter of expiring policies. Ranked by Tideline's expected movement, that quarter holds most of the premium the audits change. Ranked by premium size, much less.</p>
+        </div>
+        <div class="bars" id="select"></div>
+      </div>
+    </section>
+
+    <section class="pad" style="padding-top:0">
+      <div class="wrap grid two">
+        <div class="panel">
+          <h3>In-term vs at binding</h3>
+          <p id="split"></p>
+        </div>
+        <div class="panel">
+          <h3>The overtime trap</h3>
+          <p id="overtime"></p>
+        </div>
+        <div class="panel">
+          <h3>What the language model adds</h3>
+          <p id="llm"></p>
+        </div>
+        <div class="panel">
+          <h3>Entity resolution</h3>
+          <p id="match"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pad solid sea">
+      <div class="wrap">
+        <span class="tag">The published demo book (seed 20251, the one used for tuning)</span>
+        <h2 class="title" data-surf>Every policy, against the truth.</h2>
+        <p class="lede">The generator plants a scenario in each business. The engine never reads it. Here is each policy's final driver against that label, and the audit against the forecast.</p>
+        <div class="panel" style="overflow-x:auto;margin-top:20px;background:var(--paint);color:var(--ink)">
+          <table class="book truth"><thead><tr><th>Policy</th><th>Planted</th><th>Engine said</th><th></th><th>Forecast P50</th><th>Audit</th></tr></thead><tbody id="truth"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="pad">
+      <div class="wrap">
+        <span class="tag">Limits</span>
+        <h2 class="title" data-surf>What this does not show.</h2>
+        <ul class="honest lede">
+          <li>Real accuracy. That needs a carrier's audited book: submissions, in-term signals and audit results for the same policies.</li>
+          <li>Real signal coverage. Here every business has a website, job posts and permits on a schedule. Real small businesses are patchier.</li>
+          <li>Rates and officer limits are illustrative, not filed values; the rules are simplified from the NCCI manual.</li>
+          <li>Misclassification is mostly caught at binding, because Classification already disagrees with the application. It's reported apart from the in-term figures.</li>
+          <li>Tideline is an independent prototype built from NeuralMetrics' public product pages. It is not affiliated with NeuralMetrics and uses none of its data.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/proof.js"></script>
+</body>
+</html>
