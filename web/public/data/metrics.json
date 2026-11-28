@@ -1,0 +1,110 @@
+{
+ "meta": {
+  "generatedAt": "2026-11-28",
+  "llm": {
+   "provider": "openai",
+   "model": "gpt-5.4-mini",
+   "replayed": true,
+   "calls": 0,
+   "cached": 47,
+   "inputTokens": 0,
+   "outputTokens": 0
+  },
+  "buildMs": 686
+ },
+ "matching": {
+  "signals": 558,
+  "autoMatched": 512,
+  "correct": 512,
+  "wrong": 0,
+  "missed": 0,
+  "sentToReview": 0,
+  "reviewWereTrue": 0,
+  "precision": 1,
+  "recall": 1
+ },
+ "reading": {
+  "textSignals": 196,
+  "trueClassFound": 196,
+  "recall": 1,
+  "method": "llm"
+ },
+ "checkpoints": [
+  {
+   "months": 3,
+   "errorForecastPct": 15.4,
+   "errorEstimatePct": 24,
+   "rangeCoversAudit": 31,
+   "driverCorrect": 27,
+   "alertPrecision": 0.857,
+   "alertRecall": 0.231,
+   "policies": 48
+  },
+  {
+   "months": 6,
+   "errorForecastPct": 10.3,
+   "errorEstimatePct": 23.4,
+   "rangeCoversAudit": 29,
+   "driverCorrect": 34,
+   "alertPrecision": 1,
+   "alertRecall": 0.462,
+   "policies": 48
+  },
+  {
+   "months": 9,
+   "errorForecastPct": 4.3,
+   "errorEstimatePct": 22,
+   "rangeCoversAudit": 44,
+   "driverCorrect": 47,
+   "alertPrecision": 1,
+   "alertRecall": 0.962,
+   "policies": 48
+  },
+  {
+   "months": 12,
+   "errorForecastPct": 3.7,
+   "errorEstimatePct": 22,
+   "rangeCoversAudit": 44,
+   "driverCorrect": 48,
+   "alertPrecision": 1,
+   "alertRecall": 1,
+   "policies": 48
+  }
+ ],
+ "lead": {
+  "scope": "in-term drivers: growth, new operations, uninsured subcontractors, return premium",
+  "shouldAlert": 20,
+  "caughtBeforeExpiry": 20,
+  "medianDaysBeforeAudit": 188,
+  "minDays": 132,
+  "maxDays": 315,
+  "premiumMovement": 190083,
+  "flaggedAtLeast90DaysBeforeExpiry": 187453,
+  "atBinding": {
+   "policies": 6,
+   "caughtAtBinding": 6,
+   "premiumMovement": 163563
+  }
+ },
+ "overtime": {
+  "policies": 4,
+  "naiveFalseAlarms": 1,
+  "tidelineFalseAlarms": 0
+ },
+ "auditSelection": {
+  "auditTopQuarter": 12,
+  "capturedByForecast": 0.752,
+  "capturedByPremiumSize": 0.252,
+  "capturedAtRandom": 0.25
+ },
+ "feedback": [
+  {
+   "condition": "broker == \"Copperline Agency\"",
+   "firstLearned": "2026-05-01"
+  },
+  {
+   "condition": "classification.confidence >= 0.80 AND (classification.wc_code NOT IN declared_field_classes OR clerical_sales_share_of_payroll >= 0.50)",
+   "firstLearned": "2026-07-01"
+  }
+ ]
+}
