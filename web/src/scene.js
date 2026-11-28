@@ -39,7 +39,7 @@ export function createScene(canvas, data) {
   const est = data.estimate;
   const lo = Math.min(est, ...series.map((s) => s.p10)) * 0.82;
   const hi = Math.max(data.audit ?? 0, ...series.map((s) => s.p90)) * 1.06;
-  const Y0 = -2.2, Y1 = 4.2;
+  const Y0 = -2.2, Y1 = 3.0;
   const yOf = (premium) => Y0 + ((premium - lo) / (hi - lo)) * (Y1 - Y0);
   const premiumOf = (y) => lo + ((y - Y0) / (Y1 - Y0)) * (hi - lo);
   const declaredY = yOf(est);

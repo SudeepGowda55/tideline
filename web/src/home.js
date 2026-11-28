@@ -76,7 +76,8 @@ function updateHud() {
     hud.range.textContent = recede ? '(audit result)' : `(${kmoney(row.p10)}–${kmoney(row.p90)})`;
     hud.driver.innerHTML = row.driver !== 'none' ? `<span class="up">▲ ${DRIVER[row.driver]}</span>` : '';
   }
-  const inView = window.scrollY < innerHeight * 4.6;
+  // Labels belong to the story; in the hero they would sit on the copy.
+  const inView = window.scrollY > innerHeight * 0.6 && window.scrollY < innerHeight * 4.6;
   scene.buoys.forEach((b, k) => {
     const p = scene.buoyScreen(k);
     const show = p && inView && scene.store.recede < 0.5 && m - b.month < 2.5 && m >= b.month;
