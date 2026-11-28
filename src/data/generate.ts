@@ -129,7 +129,8 @@ export function generateBook(seed = 20251): Book {
     let legalName = '';
     for (let tries = 0; tries < 20 && (!legalName || usedNames.has(legalName)); tries++) legalName = `${r.pick(ind.stems)} ${r.pick(ind.suffix)}`;
     usedNames.add(legalName);
-    const legal = `${legalName} ${r.pick(['LLC', 'Inc.', 'LLC', 'Co.'])}`;
+    const suffix = r.pick(['LLC', 'Inc.', 'LLC', 'Co.']);
+    const legal = `${legalName} ${legalName.endsWith(' Co') && suffix === 'Co.' ? 'LLC' : suffix}`; // never "Roof Co Co."
     const slug = legalName.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
     const insured: Party = {
       name: legal,

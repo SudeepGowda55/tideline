@@ -6,11 +6,11 @@
    "model": "gpt-5.4-mini",
    "replayed": true,
    "calls": 0,
-   "cached": 47,
+   "cached": 18,
    "inputTokens": 0,
    "outputTokens": 0
   },
-  "buildMs": 686
+  "buildMs": 603
  },
  "matching": {
   "signals": 558,
@@ -25,8 +25,8 @@
  },
  "reading": {
   "textSignals": 196,
-  "trueClassFound": 196,
-  "recall": 1,
+  "trueClassFound": 193,
+  "recall": 0.985,
   "method": "llm"
  },
  "checkpoints": [
