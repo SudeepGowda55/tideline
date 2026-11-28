@@ -81,6 +81,6 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const engine = await loadEngine();
-  const port = Number(process.env.PORT ?? 8787);
+  const port = Number(process.env.PORT ?? 8790);
   createServer(handler(engine)).listen(port, () => console.log(`Tideline API on http://localhost:${port} (${engine.policies().length} policies)`));
 }

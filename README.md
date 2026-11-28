@@ -64,7 +64,7 @@ npm test                       # 21 tests: rules, matching, quotes, replay, fore
 npm run typecheck
 LLM_PROVIDER=none node src/cli.ts build     # rebuild site data, replaying cached model answers
 node src/cli.ts heldout                     # the ten-book evaluation
-npm run api                                 # REST on :8787
+npm run api                                 # REST on :8790
 npm run mcp                                 # MCP server on stdio
 cd web && npm install && npm run dev        # the site on :4410
 ```
